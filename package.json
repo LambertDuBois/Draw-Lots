@@ -1,0 +1,28 @@
+{
+  "name": "draw-lots",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "compile": "hardhat compile",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia && node scripts/write-frontend-config.js --network sepolia && npm run copy-abi",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost && node scripts/write-frontend-config.js --network localhost",
+    "node:local": "hardhat node",
+    "copy-abi": "node scripts/copy-abi.js"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin": "0.0.1-0",
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "dotenv": "^16.4.5",
+    "hardhat": "^2.22.0"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "0.7.0-4",
+    "@openzeppelin/contracts": "^4.9.6"
+  },
+  "overrides": {
+    "@fhevm/core-contracts": "0.7.0-9"
+  }
+}
+
+

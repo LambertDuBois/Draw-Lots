@@ -1,0 +1,87 @@
+name: Deploy Frontend to GitHub Pages
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies (root)
+        run: npm ci
+
+      - name: Install dependencies (frontend)
+        run: |
+          cd frontend
+          npm ci
+
+      - name: Determine repo basePath
+        id: base
+        run: |
+          REPO="$GITHUB_REPOSITORY"           # e.g. user/repo
+          OWNER="${REPO%%/*}"                 # user
+          NAME="${REPO##*/}"                  # repo
+          # 对于 username.github.io 或 orgname.github.io，basePath 设为空
+          if [[ "$NAME" =~ ^${OWNER//./\.}\.github\.io$ ]]; then
+            echo "value=/" >> $GITHUB_OUTPUT
+          else
+            echo "value=/$NAME/" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build frontend
+        env:
+          # Vite 配置已读取 BASE_PATH
+          BASE_PATH: ${{ steps.base.outputs.value }}
+        run: |
+          cd frontend
+          npm run build
+
+      - name: Prepare Pages artifact (with 404 and .nojekyll)
+        run: |
+          mkdir -p dist
+          cp -r frontend/dist/* dist/
+          # SPA 回退：复制 index.html 为 404.html
+          cp dist/index.html dist/404.html || true
+          # 禁止 Jekyll 处理
+          touch dist/.nojekyll
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+
